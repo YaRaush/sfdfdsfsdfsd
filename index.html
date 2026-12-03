@@ -1,0 +1,2639 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TON & Telegram Gift Cases — Simulator</title>
+  <style>
+    :root {
+      --bg-base: #07070b;
+      --bg-surface: rgba(18, 19, 28, 0.72);
+      --bg-surface-solid: #12131c;
+      --bg-elevated: rgba(28, 30, 46, 0.85);
+      --border-glass: rgba(255, 255, 255, 0.08);
+      --border-glow: rgba(139, 92, 246, 0.45);
+      
+      --accent-purple: #8b5cf6;
+      --accent-blue: #3b82f6;
+      --accent-cyan: #06b6d4;
+      --accent-star: #fbbf24;
+      --accent-green: #10b981;
+      
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+
+      --rarity-common: #64748b;
+      --rarity-rare: #3b82f6;
+      --rarity-epic: #a855f7;
+      --rarity-legendary: #f59e0b;
+
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(139, 92, 246, 0.14) 0%, transparent 40%),
+        radial-gradient(circle at 85% 25%, rgba(59, 130, 246, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 50% 90%, rgba(139, 92, 246, 0.08) 0%, transparent 50%);
+      background-attachment: fixed;
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0a0a10; }
+    ::-webkit-scrollbar-thumb { background: #27293d; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent-purple); }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(7, 7, 11, 0.78);
+      border-bottom: 1px solid var(--border-glass);
+    }
+
+    .nav-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      text-decoration: none;
+      color: var(--text-main);
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.45);
+      font-weight: 800;
+      font-size: 18px;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: 0.4px;
+      background: linear-gradient(90deg, #fff, #c4b5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-badge {
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(59, 130, 246, 0.18);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #93c5fd;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .nav-tabs {
+      display: flex;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border-glass);
+      gap: 4px;
+    }
+
+    .nav-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 8px 16px;
+      border-radius: 9px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .nav-tab.active {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.3), rgba(59, 130, 246, 0.3));
+      color: #fff;
+      box-shadow: inset 0 0 0 1px rgba(139, 92, 246, 0.45);
+    }
+
+    .wallet-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .balance-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      padding: 7px 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      color: var(--accent-star);
+      box-shadow: 0 0 15px rgba(251, 191, 36, 0.12);
+    }
+
+    .btn-topup {
+      background: rgba(251, 191, 36, 0.2);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+      border-radius: 7px;
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-weight: 800;
+      transition: var(--transition);
+    }
+
+    .btn-topup:hover {
+      background: var(--accent-star);
+      color: #000;
+    }
+
+    .btn-ton {
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #93c5fd;
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .btn-ton:hover {
+      background: rgba(59, 130, 246, 0.28);
+      color: #fff;
+    }
+
+    /* Main Layout */
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 20px 80px;
+    }
+
+    .view-section {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Hero Banner */
+    .hero-banner {
+      background: linear-gradient(135deg, rgba(24, 22, 42, 0.9), rgba(14, 18, 34, 0.9));
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-lg);
+      padding: 28px 32px;
+      margin-bottom: 32px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .hero-banner::before {
+      content: "";
+      position: absolute;
+      top: -50%;
+      right: -10%;
+      width: 340px;
+      height: 340px;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.28), transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-text h1 {
+      font-size: 1.85rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      background: linear-gradient(90deg, #ffffff, #a78bfa, #60a5fa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-text p {
+      color: var(--text-muted);
+      max-width: 600px;
+      font-size: 0.95rem;
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-glass);
+      padding: 12px 18px;
+      border-radius: var(--radius-md);
+      text-align: center;
+      min-width: 110px;
+    }
+
+    .stat-val {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .stat-lbl {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Section Header */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-head h2 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Cases Grid */
+    .cases-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 22px;
+    }
+
+    .case-card {
+      background: var(--bg-surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .case-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--border-glow);
+      box-shadow: 0 16px 36px rgba(139, 92, 246, 0.22);
+    }
+
+    .case-cover-wrap {
+      width: 150px;
+      height: 150px;
+      margin: 6px auto 16px;
+      border-radius: 20px;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.22) 0%, rgba(15, 17, 26, 0.6) 75%);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .case-cover-wrap img {
+      width: 82%;
+      height: 82%;
+      object-fit: contain;
+      transition: transform 0.35s ease;
+      filter: drop-shadow(0 8px 16px rgba(0,0,0,0.6));
+    }
+
+    .case-card:hover .case-cover-wrap img {
+      transform: scale(1.08) rotate(-2deg);
+    }
+
+    .case-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .case-desc {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      flex-grow: 1;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .case-price-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--accent-star);
+      margin-bottom: 14px;
+      background: rgba(251, 191, 36, 0.08);
+      padding: 5px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(251, 191, 36, 0.25);
+    }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 20px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue));
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(139, 92, 246, 0.35);
+      width: 100%;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.12);
+      box-shadow: 0 8px 25px rgba(139, 92, 246, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-withdraw {
+      background: linear-gradient(135deg, #06b6d4, #3b82f6);
+      color: #fff;
+      box-shadow: 0 4px 15px rgba(6, 182, 212, 0.3);
+      width: 100%;
+    }
+
+    .btn-withdraw:hover:not(:disabled) {
+      filter: brightness(1.12);
+      box-shadow: 0 6px 20px rgba(6, 182, 212, 0.5);
+    }
+
+    .btn-withdraw:disabled {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+      box-shadow: none;
+      cursor: default;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border-glass);
+      color: var(--text-main);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.13);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.3);
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 0.8rem;
+      border-radius: 9px;
+    }
+
+    /* Rarity Styling */
+    .rarity-common { --r-color: var(--rarity-common); }
+    .rarity-rare { --r-color: var(--rarity-rare); }
+    .rarity-epic { --r-color: var(--rarity-epic); }
+    .rarity-legendary { --r-color: var(--rarity-legendary); }
+
+    .rarity-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--r-color) 18%, transparent);
+      color: var(--r-color);
+      border: 1px solid color-mix(in srgb, var(--r-color) 45%, transparent);
+    }
+
+    /* Case Opening / Roulette Arena */
+    .roulette-arena {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      margin-bottom: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .arena-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .roulette-viewport {
+      position: relative;
+      width: 100%;
+      height: 196px;
+      background: #090a10;
+      border-radius: 16px;
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      overflow: hidden;
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.9);
+      margin-bottom: 22px;
+    }
+
+    .roulette-viewport::before,
+    .roulette-viewport::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 90px;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .roulette-viewport::before {
+      left: 0;
+      background: linear-gradient(90deg, #07070b 10%, transparent);
+    }
+    .roulette-viewport::after {
+      right: 0;
+      background: linear-gradient(-90deg, #07070b 10%, transparent);
+    }
+
+    .roulette-pointer {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 3px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, #fbbf24, #8b5cf6, #fbbf24);
+      z-index: 20;
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.9);
+    }
+
+    .roulette-pointer::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      border-left: 10px solid transparent;
+      border-right: 10px solid transparent;
+      border-top: 12px solid #fbbf24;
+    }
+
+    .roulette-pointer::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      border-left: 10px solid transparent;
+      border-right: 10px solid transparent;
+      border-bottom: 12px solid #fbbf24;
+    }
+
+    .roulette-track {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      will-change: transform;
+      padding-left: 0;
+    }
+
+    .roulette-item {
+      flex: 0 0 150px;
+      width: 150px;
+      height: 164px;
+      margin: 0 5px;
+      background: linear-gradient(180deg, rgba(24, 26, 38, 0.95) 0%, color-mix(in srgb, var(--r-color) 22%, #10111a) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 4px solid var(--r-color);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      text-align: center;
+      position: relative;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .roulette-item.winner-glow {
+      transform: scale(1.06);
+      border-color: var(--r-color);
+      box-shadow: 0 0 28px color-mix(in srgb, var(--r-color) 65%, transparent);
+      z-index: 15;
+    }
+
+    .roulette-item img {
+      width: 76px;
+      height: 76px;
+      object-fit: contain;
+      margin-bottom: 8px;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+    }
+
+    .roulette-item-name {
+      font-size: 0.8rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+    }
+
+    .roulette-item-price {
+      font-size: 0.75rem;
+      color: var(--accent-star);
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .spin-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .spin-btn-wrap {
+      width: 100%;
+      max-width: 340px;
+    }
+
+    /* Case Contents Preview */
+    .loot-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 14px;
+    }
+
+    .loot-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glass);
+      border-bottom: 3px solid var(--r-color);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      position: relative;
+      transition: var(--transition);
+    }
+
+    .loot-card:hover {
+      transform: translateY(-3px);
+      background: var(--bg-elevated);
+    }
+
+    .loot-chance {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.55);
+      padding: 2px 7px;
+      border-radius: 6px;
+      color: var(--text-muted);
+    }
+
+    .loot-card img {
+      width: 74px;
+      height: 74px;
+      object-fit: contain;
+      margin: 8px auto 10px;
+      display: block;
+    }
+
+    .loot-name {
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .loot-price {
+      font-size: 0.82rem;
+      color: var(--accent-star);
+      font-weight: 700;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 4, 8, 0.84);
+      backdrop-filter: blur(10px);
+      z-index: 999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: linear-gradient(160deg, #161826, #0d0e17);
+      border: 1px solid rgba(139, 92, 246, 0.45);
+      border-radius: 24px;
+      padding: 28px 24px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 40px rgba(139, 92, 246, 0.25);
+      animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.82); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .win-rays {
+      width: 148px;
+      height: 148px;
+      margin: 12px auto;
+      border-radius: 50%;
+      background: radial-gradient(circle, color-mix(in srgb, var(--r-color, #8b5cf6) 40%, transparent) 0%, transparent 70%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: pulseGlow 2s infinite alternate;
+    }
+
+    @keyframes pulseGlow {
+      from { transform: scale(0.96); filter: brightness(0.95); }
+      to { transform: scale(1.05); filter: brightness(1.15); }
+    }
+
+    .win-rays img {
+      width: 112px;
+      height: 112px;
+      object-fit: contain;
+      filter: drop-shadow(0 10px 20px rgba(0,0,0,0.65));
+    }
+
+    /* Withdraw Fee Info Box */
+    .fee-box {
+      background: rgba(6, 182, 212, 0.08);
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      border-radius: 14px;
+      padding: 14px;
+      margin: 14px 0;
+      text-align: left;
+    }
+
+    .fee-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+      margin-bottom: 6px;
+    }
+
+    .fee-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .wallet-copy-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--border-glass);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-top: 8px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      word-break: break-all;
+    }
+
+    /* Inventory */
+    .inv-summary {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-md);
+      padding: 18px 22px;
+      margin-bottom: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .inv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .inv-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glass);
+      border-top: 3px solid var(--r-color);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+    }
+
+    .inv-card img {
+      width: 82px;
+      height: 82px;
+      object-fit: contain;
+      margin: 10px 0;
+    }
+
+    .inv-date {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+
+    .inv-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      width: 100%;
+      margin-top: 12px;
+    }
+
+    .status-pill-pending {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+      margin-top: 6px;
+    }
+
+    /* Admin Panel */
+    .admin-subtabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .admin-layout {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .admin-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+    }
+
+    .panel-box h3 {
+      font-size: 1.1rem;
+      margin-bottom: 16px;
+      color: #fff;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      width: 100%;
+      background: rgba(9, 10, 16, 0.85);
+      border: 1px solid var(--border-glass);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text-main);
+      font-size: 0.9rem;
+      outline: none;
+      transition: var(--transition);
+    }
+
+    .form-control:focus {
+      border-color: var(--accent-purple);
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18);
+    }
+
+    .img-preview-box {
+      width: 84px;
+      height: 84px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px dashed rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .img-preview-box img {
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+    }
+
+    .admin-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .admin-row {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-glass);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .admin-row-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .admin-row-info img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      background: rgba(0,0,0,0.35);
+      border-radius: 10px;
+      padding: 4px;
+    }
+
+    .admin-row-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Case Builder Loot Selector */
+    .loot-selector-list {
+      max-height: 290px;
+      overflow-y: auto;
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      padding: 8px;
+      background: rgba(9, 10, 16, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .loot-selector-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid transparent;
+    }
+
+    .loot-selector-item.selected {
+      border-color: rgba(139, 92, 246, 0.45);
+      background: rgba(139, 92, 246, 0.1);
+    }
+
+    .loot-selector-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .loot-selector-left img {
+      width: 32px;
+      height: 32px;
+      object-fit: contain;
+    }
+
+    .chance-input {
+      width: 78px;
+      padding: 5px 8px;
+      text-align: right;
+    }
+
+    .prob-summary {
+      font-size: 0.82rem;
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .prob-ok { color: #4ade80; }
+    .prob-warn { color: #fbbf24; }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      background: #181a28;
+      border: 1px solid rgba(139, 92, 246, 0.5);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+      animation: slideUp 0.25s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(15px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted);
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-glass);
+      border-radius: var(--radius-lg);
+    }
+
+    @media (max-width: 640px) {
+      .nav-container { padding: 12px 14px; }
+      .hero-banner { padding: 20px; flex-direction: column; align-items: flex-start; }
+      .hero-text h1 { font-size: 1.45rem; }
+      .roulette-item { flex: 0 0 124px; width: 124px; height: 150px; }
+      .roulette-viewport { height: 178px; }
+      .btn-ton { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="nav-container">
+      <div class="brand" onclick="switchView('cases')">
+        <div class="brand-icon">★</div>
+        <div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="brand-title">NFT GIFT CASES</span>
+            <span class="brand-badge">DEMO</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs">
+        <button class="nav-tab active" data-view="cases" onclick="switchView('cases')">🎁 Кейсы</button>
+        <button class="nav-tab" data-view="inventory" onclick="switchView('inventory')">🎒 Инвентарь <span id="inv-count-badge" style="opacity:0.75;">(0)</span></button>
+        <button class="nav-tab" data-view="admin" onclick="switchView('admin')">⚙️ Admin</button>
+      </nav>
+
+      <div class="wallet-bar">
+        <div class="balance-pill" title="Демонстрационный баланс Telegram Stars">
+          <span>★</span>
+          <span id="user-balance">0</span>
+          <button class="btn-topup" onclick="addDemoStars(1000)" title="Пополнить демо-баланс (+1000 Stars)">+</button>
+        </div>
+        <button class="btn-ton" id="ton-connect-btn" onclick="handleTonConnect()">💎 TON Connect</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- VIEW 1: CASES LIST -->
+    <section id="view-cases" class="view-section active">
+      <div class="hero-banner">
+        <div class="hero-text">
+          <h1>Открывай кейсы с цифровыми подарками</h1>
+          <p>Локальный симулятор открытия кейсов в стиле Telegram Stars &amp; CS2. Настраивай собственные кейсы, вероятности выпадения и выводи выигранные подарки.</p>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-box">
+            <div class="stat-val" id="stat-cases-count">0</div>
+            <div class="stat-lbl">Кейсов</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="stat-gifts-count">0</div>
+            <div class="stat-lbl">Подарков</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="stat-opened-count">0</div>
+            <div class="stat-lbl">Открыто</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>🔥 Доступные кейсы</h2>
+      </div>
+
+      <div id="cases-grid" class="cases-grid"></div>
+    </section>
+
+    <!-- VIEW 2: CASE OPENING / ROULETTE -->
+    <section id="view-roulette" class="view-section">
+      <div class="arena-topbar">
+        <button class="btn btn-secondary btn-sm" onclick="switchView('cases')">← Назад к кейсам</button>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <h2 id="active-case-title" style="font-size:1.3rem;">Название кейса</h2>
+          <span class="case-price-tag" style="margin:0;" id="active-case-price">★ 0</span>
+        </div>
+      </div>
+
+      <div class="roulette-arena">
+        <div class="roulette-viewport" id="roulette-viewport">
+          <div class="roulette-pointer"></div>
+          <div class="roulette-track" id="roulette-track"></div>
+        </div>
+
+        <div class="spin-controls">
+          <div class="spin-btn-wrap">
+            <button id="spin-btn" class="btn btn-primary" onclick="startSpin()">
+              🎰 Открыть кейс
+            </button>
+          </div>
+          <span id="spin-status-hint" style="font-size:0.82rem; color:var(--text-muted);">
+            Выбор победителя определяется крипто-стойким генератором случайных чисел до запуска ленты
+          </span>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h3>📦 Содержимое кейса и шансы</h3>
+      </div>
+      <div id="active-case-loot" class="loot-grid"></div>
+    </section>
+
+    <!-- VIEW 3: INVENTORY -->
+    <section id="view-inventory" class="view-section">
+      <div class="inv-summary">
+        <div>
+          <h2 style="font-size:1.3rem; margin-bottom:4px;">🎒 Ваш инвентарь подарков</h2>
+          <p style="font-size:0.85rem; color:var(--text-muted);">Вы можете вывести любой выигранный подарок или обменять его на Stars</p>
+        </div>
+        <div style="display:flex; align-items:center; gap:18px; flex-wrap:wrap;">
+          <div>
+            <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Общая стоимость</div>
+            <div style="font-size:1.35rem; font-weight:800; color:var(--accent-star);">★ <span id="inv-total-value">0</span></div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="sellAllInventory()">Продать доступные за Stars</button>
+        </div>
+      </div>
+
+      <div id="inventory-grid" class="inv-grid"></div>
+    </section>
+
+    <!-- VIEW 4: ADMIN PANEL -->
+    <section id="view-admin" class="view-section">
+      <div class="section-head">
+        <h2>⚙️ Панель администратора</h2>
+        <button class="btn btn-danger btn-sm" onclick="resetDemoData()">🔄 Сбросить демо-данные</button>
+      </div>
+
+      <div class="admin-subtabs">
+        <button class="btn btn-primary btn-sm" style="width:auto;" id="tab-admin-gifts" onclick="switchAdminTab('gifts')">1. Управление подарками</button>
+        <button class="btn btn-secondary btn-sm" id="tab-admin-cases" onclick="switchAdminTab('cases')">2. Конструктор кейсов</button>
+        <button class="btn btn-secondary btn-sm" id="tab-admin-withdraw" onclick="switchAdminTab('withdraw')">3. Настройки вывода (Gramm)</button>
+      </div>
+
+      <!-- ADMIN TAB A: GIFTS -->
+      <div id="admin-panel-gifts" class="admin-layout">
+        <div class="panel-box">
+          <h3 id="gift-form-heading">➕ Добавить подарок</h3>
+          <form id="gift-form" onsubmit="saveGift(event)">
+            <input type="hidden" id="gift-edit-id" value="" />
+            
+            <div class="form-group">
+              <label>Название подарка *</label>
+              <input type="text" id="gift-name" class="form-control" placeholder="Например: Crystal Star" required />
+            </div>
+
+            <div class="form-group">
+              <label>Цена в Stars *</label>
+              <input type="number" id="gift-price" class="form-control" min="1" step="1" placeholder="250" required />
+            </div>
+
+            <div class="form-group">
+              <label>Редкость *</label>
+              <select id="gift-rarity" class="form-control">
+                <option value="common">Обычный (Common)</option>
+                <option value="rare">Редкий (Rare)</option>
+                <option value="epic">Эпический (Epic)</option>
+                <option value="legendary">Легендарный (Legendary)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>URL картинки (или загрузите файл ниже)</label>
+              <input type="text" id="gift-url" class="form-control" placeholder="https://... или data:image/..." oninput="previewGiftImageFromUrl(this.value)" />
+            </div>
+
+            <div class="form-group">
+              <label>Загрузить изображение с компьютера</label>
+              <input type="file" id="gift-file" class="form-control" accept="image/*" onchange="handleFileUpload(event, 'gift')" />
+              <div class="img-preview-box">
+                <img id="gift-img-preview" src="" alt="Preview" style="display:none;" />
+                <span id="gift-img-placeholder" style="font-size:0.75rem; color:var(--text-dim);">Превью</span>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:8px; margin-top:16px;">
+              <button type="submit" class="btn btn-primary" id="gift-submit-btn">Сохранить подарок</button>
+              <button type="button" class="btn btn-secondary" id="gift-cancel-btn" style="display:none;" onclick="resetGiftForm()">Отмена</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel-box">
+          <h3>📋 База всех подарков (<span id="admin-gifts-count">0</span>)</h3>
+          <div id="admin-gifts-list" class="admin-list"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB B: CASE BUILDER -->
+      <div id="admin-panel-cases" class="admin-layout" style="display:none;">
+        <div class="panel-box">
+          <h3 id="case-form-heading">📦 Создать кейс</h3>
+          <form id="case-form" onsubmit="saveCase(event)">
+            <input type="hidden" id="case-edit-id" value="" />
+
+            <div class="form-group">
+              <label>Название кейса *</label>
+              <input type="text" id="case-name" class="form-control" placeholder="Например: Cyber Neon Case" required />
+            </div>
+
+            <div class="form-group">
+              <label>Цена открытия (Stars) *</label>
+              <input type="number" id="case-price" class="form-control" min="1" step="1" placeholder="150" required />
+            </div>
+
+            <div class="form-group">
+              <label>Описание кейса</label>
+              <input type="text" id="case-desc" class="form-control" placeholder="Краткое описание содержимого" />
+            </div>
+
+            <div class="form-group">
+              <label>Обложка кейса (URL или файл)</label>
+              <input type="text" id="case-url" class="form-control" placeholder="https://..." oninput="previewCaseImageFromUrl(this.value)" />
+              <input type="file" id="case-file" class="form-control" style="margin-top:8px;" accept="image/*" onchange="handleFileUpload(event, 'case')" />
+              <div class="img-preview-box">
+                <img id="case-img-preview" src="" alt="Case Preview" style="display:none;" />
+                <span id="case-img-placeholder" style="font-size:0.75rem; color:var(--text-dim);">Обложка</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Выберите подарки и укажите шанс выпадения (%)</label>
+              <div id="case-loot-selector" class="loot-selector-list"></div>
+              <div class="prob-summary">
+                <span>Сумма вероятностей:</span>
+                <strong id="total-prob-display" class="prob-ok">0%</strong>
+              </div>
+              <div style="font-size:0.74rem; color:var(--text-dim); margin-top:4px;">
+                Если сумма отличается от 100%, система автоматически нормализует веса при розыгрыше.
+              </div>
+            </div>
+
+            <div style="display:flex; gap:8px; margin-top:16px;">
+              <button type="submit" class="btn btn-primary" id="case-submit-btn">Сохранить кейс</button>
+              <button type="button" class="btn btn-secondary" id="case-cancel-btn" style="display:none;" onclick="resetCaseForm()">Отмена</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel-box">
+          <h3>🗂️ Настроенные кейсы (<span id="admin-cases-count">0</span>)</h3>
+          <div id="admin-cases-list" class="admin-list"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB C: WITHDRAW SETTINGS -->
+      <div id="admin-panel-withdraw" style="display:none; max-width:600px;">
+        <div class="panel-box">
+          <h3>💸 Настройки комиссии и реквизитов вывода</h3>
+          <form onsubmit="saveWithdrawSettings(event)">
+            <div class="form-group">
+              <label>Комиссия за вывод (в Gramm)</label>
+              <input type="number" id="cfg-withdraw-fee" class="form-control" step="0.01" min="0.01" required />
+            </div>
+
+            <div class="form-group">
+              <label>Адрес кошелька для оплаты комиссии</label>
+              <input type="text" id="cfg-withdraw-wallet" class="form-control" placeholder="UQB..." required />
+            </div>
+
+            <div class="form-group">
+              <label>Шаблон Deep-Link кошелька (переменные: {address}, {nanoAmount}, {amount}, {memo})</label>
+              <input type="text" id="cfg-withdraw-deeplink" class="form-control" required />
+              <div style="font-size:0.75rem; color:var(--text-dim); margin-top:5px;">
+                По умолчанию: <code>ton://transfer/{address}?amount={nanoAmount}&amp;text={memo}</code> (автоматически открывает кошелёк с суммой 0.25)
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="margin-top:10px;">Сохранить настройки вывода</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- WIN MODAL -->
+  <div id="win-modal" class="modal-backdrop">
+    <div class="modal-card" id="win-modal-card">
+      <span class="rarity-badge" id="win-rarity-badge">LEGENDARY</span>
+      <h2 style="margin-top:10px; font-size:1.4rem;">Вы выиграли подарок!</h2>
+      
+      <div class="win-rays">
+        <img id="win-gift-img" src="" alt="Won Gift" />
+      </div>
+
+      <h3 id="win-gift-name" style="font-size:1.25rem; margin-bottom:6px;">Название подарка</h3>
+      <div class="case-price-tag" id="win-gift-price">★ 500</div>
+
+      <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
+        <button class="btn btn-withdraw" onclick="withdrawCurrentWonItem()">📤 Вывести подарок сейчас</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-primary" style="flex:1;" onclick="closeWinModal()">В инвентарь</button>
+          <button class="btn btn-secondary" style="flex:1;" id="win-sell-btn" onclick="sellCurrentWonItem()">Продать</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WITHDRAW MODAL (0.25 GRAMM FEE) -->
+  <div id="withdraw-modal" class="modal-backdrop">
+    <div class="modal-card" style="border-color: rgba(6, 182, 212, 0.55);">
+      <span class="rarity-badge" style="background:rgba(6,182,212,0.18); color:#38bdf8; border-color:rgba(6,182,212,0.45);">ВЫВОД ПОДАРКА</span>
+      <h2 style="margin-top:10px; font-size:1.32rem;">Подтверждение вывода</h2>
+      
+      <div style="display:flex; align-items:center; justify-content:center; gap:12px; margin:16px 0; background:rgba(255,255,255,0.03); padding:10px 14px; border-radius:14px; border:1px solid var(--border-glass);">
+        <img id="wd-gift-img" src="" alt="Gift" style="width:54px; height:54px; object-fit:contain;" />
+        <div style="text-align:left;">
+          <div id="wd-gift-name" style="font-weight:700; font-size:1rem;">Название</div>
+          <div id="wd-gift-price" style="color:var(--accent-star); font-size:0.84rem; font-weight:700;">★ 0</div>
+        </div>
+      </div>
+
+      <p style="font-size:0.9rem; color:var(--text-main); line-height:1.45;">
+        Для того чтобы вывести подарок, вы должны покрыть сетевую комиссию в размере <strong style="color:#38bdf8;" id="wd-fee-text">0.25 Gramm</strong>.
+      </p>
+
+      <div class="fee-box">
+        <div class="fee-row">
+          <span style="color:var(--text-muted);">Сумма к оплате:</span>
+          <strong style="color:#38bdf8; font-size:1rem;" id="wd-fee-amount">0.25 Gramm</strong>
+        </div>
+        <div class="fee-row">
+          <span style="color:var(--text-muted);">Назначение (Memo):</span>
+          <strong style="font-family:monospace; font-size:0.82rem;" id="wd-memo-text">WD-0000</strong>
+        </div>
+        <div style="font-size:0.76rem; color:var(--text-muted); margin-top:8px;">Адрес получателя комиссии:</div>
+        <div class="wallet-copy-box">
+          <span id="wd-wallet-address">UQDemoReceiverAddressForGrammFee000000000000000</span>
+          <button type="button" class="btn btn-secondary btn-sm" style="padding:4px 8px; font-size:0.72rem;" onclick="copyWithdrawAddress()">Копировать</button>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:9px; margin-top:16px;">
+        <a id="wd-wallet-link" href="#" class="btn btn-withdraw" onclick="handleRedirectToWallet(event)">
+          💎 Перейти в кошелёк (0.25 Gramm)
+        </a>
+        <button type="button" class="btn btn-secondary btn-sm" id="wd-confirm-btn" onclick="confirmWithdrawPaid()">
+          ✅ Я оплатил 0.25 Gramm — отправить заявку
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" style="background:transparent; border:none; color:var(--text-muted);" onclick="closeWithdrawModal()">
+          Отмена
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script>
+    /**
+     * ============================================================================
+     * ARCHITECTURE & INTEGRATION LAYER (Telegram WebApps / TON Connect / API Ready)
+     * ============================================================================
+     */
+    const AppIntegration = {
+      isTelegramWebApp: Boolean(window.Telegram && window.Telegram.WebApp),
+      tonWalletAddress: null,
+
+      init() {
+        if (this.isTelegramWebApp) {
+          window.Telegram.WebApp.ready();
+          window.Telegram.WebApp.expand();
+        }
+      },
+
+      async connectTonWallet() {
+        if (this.tonWalletAddress) {
+          this.tonWalletAddress = null;
+          showToast("Кошелёк отключён");
+          return null;
+        }
+        this.tonWalletAddress = "UQDemo...7x9A";
+        showToast("Кошелёк подключён (Демо-режим)");
+        return this.tonWalletAddress;
+      },
+
+      async requestServerSpin(caseId, localRngCallback) {
+        return localRngCallback();
+      },
+
+      // Открытие кошелька с предзаполненной суммой 0.25 Gramm
+      openWalletWithPresetAmount(deepLinkUrl) {
+        if (this.isTelegramWebApp && typeof window.Telegram.WebApp.openLink === "function") {
+          window.Telegram.WebApp.openLink(deepLinkUrl);
+        } else {
+          window.location.href = deepLinkUrl;
+        }
+      }
+    };
+
+    /**
+     * ============================================================================
+     * SVG VECTOR ART GENERATOR
+     * ============================================================================
+     */
+    function makeSvgDataUri(svgContent) {
+      return "data:image/svg+xml;utf8," + encodeURIComponent(svgContent.trim());
+    }
+
+    const DEFAULT_ARTS = {
+      caseStarter: makeSvgDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#3b82f6"/>
+              <stop offset="100%" stop-color="#1d4ed8"/>
+            </linearGradient>
+          </defs>
+          <rect x="16" y="34" width="88" height="62" rx="14" fill="url(#g1)" stroke="#93c5fd" stroke-width="3"/>
+          <path d="M16 52 H104" stroke="#1e3a8a" stroke-width="5"/>
+          <rect x="48" y="44" width="24" height="18" rx="5" fill="#fbbf24"/>
+          <path d="M36 34 L46 18 H74 L84 34" fill="none" stroke="#60a5fa" stroke-width="4" stroke-linejoin="round"/>
+        </svg>
+      `),
+      caseCyber: makeSvgDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+          <defs>
+            <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#8b5cf6"/>
+              <stop offset="100%" stop-color="#4c1d95"/>
+            </linearGradient>
+          </defs>
+          <polygon points="60,12 104,36 104,84 60,108 16,84 16,36" fill="url(#g2)" stroke="#c4b5fd" stroke-width="3"/>
+          <polygon points="60,26 90,43 90,77 60,94 30,77 30,43" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+          <circle cx="60" cy="60" r="14" fill="#fbbf24"/>
+        </svg>
+      `),
+      caseRoyal: makeSvgDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+          <defs>
+            <linearGradient id="g3" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f59e0b"/>
+              <stop offset="50%" stop-color="#8b5cf6"/>
+              <stop offset="100%" stop-color="#1e1b4b"/>
+            </linearGradient>
+          </defs>
+          <rect x="18" y="30" width="84" height="68" rx="16" fill="url(#g3)" stroke="#fde68a" stroke-width="3"/>
+          <polygon points="60,14 68,28 84,28 71,38 76,52 60,43 44,52 49,38 36,28 52,28" fill="#fbbf24"/>
+          <circle cx="60" cy="70" r="13" fill="#38bdf8" stroke="#fff" stroke-width="2.5"/>
+        </svg>
+      `),
+      giftStar: makeSvgDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+          <polygon points="50,10 62,36 90,39 69,58 75,86 50,71 25,86 31,58 10,39 38,36" fill="#fbbf24" stroke="#fef08a" stroke-width="3" stroke-linejoin="round"/>
+        </svg>
+      `),
+      giftCrystal: makeSvgDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+          <polygon points="50,8 82,35 70,88 30,88 18,35" fill="#3b82f6" stroke="#93c5fd" stroke-width="3"/>
+          <polygon points="50,8 66,35 50,88 34,35" fill="#60a5fa" opacity="0.7"/>
+        </svg>
+      `),
+      giftCube: makeSvgDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+          <polygon points="50,12 86,32 86,70 50,90 14,70 14,32" fill="#8b5cf6" stroke="#ddd6fe" stroke-width="3"/>
+          <polyline points="14,32 50,52 86,32" fill="none" stroke="#ddd6fe" stroke-width="2.5"/>
+          <line x1="50" y1="52" x2="50" y2="90" stroke="#ddd6fe" stroke-width="2.5"/>
+        </svg>
+      `),
+      giftCrown: makeSvgDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+          <path d="M16 74 L22 32 L40 50 L50 24 L60 50 L78 32 L84 74 Z" fill="#f59e0b" stroke="#fef3c7" stroke-width="3" stroke-linejoin="round"/>
+          <rect x="16" y="74" width="68" height="10" rx="4" fill="#d97706"/>
+        </svg>
+      `),
+      giftRocket: makeSvgDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+          <path d="M50 12 C68 28 72 54 66 72 H34 C28 54 32 28 50 12 Z" fill="#06b6d4" stroke="#cffafe" stroke-width="3"/>
+          <circle cx="50" cy="44" r="9" fill="#1e293b" stroke="#fff" stroke-width="2"/>
+          <path d="M34 60 L20 76 L34 72 Z M66 60 L80 76 L66 72 Z" fill="#8b5cf6"/>
+        </svg>
+      `),
+      giftShield: makeSvgDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+          <path d="M50 12 L82 24 V50 C82 70 66 84 50 90 C34 84 18 70 18 50 V24 Z" fill="#64748b" stroke="#cbd5e1" stroke-width="3"/>
+          <path d="M50 24 L68 31 V49 C68 62 59 72 50 76 C41 72 32 62 32 49 V31 Z" fill="#334155"/>
+        </svg>
+      `)
+    };
+
+    /**
+     * ============================================================================
+     * STATE & LOCALSTORAGE PERSISTENCE
+     * ============================================================================
+     */
+    const STORAGE_KEY = "tg_nft_cases_app_v2";
+
+    const RARITY_LABELS = {
+      common: "Обычный",
+      rare: "Редкий",
+      epic: "Эпический",
+      legendary: "Легендарный"
+    };
+
+    function getDefaultState() {
+      return {
+        balance: 2500,
+        openedCount: 0,
+        withdrawConfig: {
+          feeGramm: 0.25,
+          walletAddress: "UQBvI0aFLnw2QbZgjMPCLRdtRHxhUyinQudg6sdiohIwg5jL",
+          deepLinkTemplate: "ton://transfer/{address}?amount={nanoAmount}&text={memo}"
+        },
+        gifts: [
+          { id: "g1", name: "Iron Shield Token", price: 50, rarity: "common", image: DEFAULT_ARTS.giftShield },
+          { id: "g2", name: "Mini Star Badge", price: 90, rarity: "common", image: DEFAULT_ARTS.giftStar },
+          { id: "g3", name: "Azure Shard", price: 180, rarity: "rare", image: DEFAULT_ARTS.giftCrystal },
+          { id: "g4", name: "Cyber Booster", price: 320, rarity: "rare", image: DEFAULT_ARTS.giftRocket },
+          { id: "g5", name: "Hyper Tesseract", price: 650, rarity: "epic", image: DEFAULT_ARTS.giftCube },
+          { id: "g6", name: "Sovereign Crown", price: 1500, rarity: "legendary", image: DEFAULT_ARTS.giftCrown }
+        ],
+        cases: [
+          {
+            id: "c1",
+            name: "Starter Star Box",
+            price: 100,
+            description: "Базовый кейс для быстрого старта с высоким шансом окупаемости.",
+            cover: DEFAULT_ARTS.caseStarter,
+            items: [
+              { giftId: "g1", chance: 45 },
+              { giftId: "g2", chance: 30 },
+              { giftId: "g3", chance: 18 },
+              { giftId: "g4", chance: 7 }
+            ]
+          },
+          {
+            id: "c2",
+            name: "Neon Cyber Vault",
+            price: 250,
+            description: "Технологичный контейнер с редкими кристаллами и эпическим тессерактом.",
+            cover: DEFAULT_ARTS.caseCyber,
+            items: [
+              { giftId: "g2", chance: 35 },
+              { giftId: "g3", chance: 32 },
+              { giftId: "g4", chance: 20 },
+              { giftId: "g5", chance: 10 },
+              { giftId: "g6", chance: 3 }
+            ]
+          },
+          {
+            id: "c3",
+            name: "Imperial Genesis Case",
+            price: 600,
+            description: "Премиальный кейс с повышенным шансом на эпические и легендарные награды.",
+            cover: DEFAULT_ARTS.caseRoyal,
+            items: [
+              { giftId: "g3", chance: 30 },
+              { giftId: "g4", chance: 32 },
+              { giftId: "g5", chance: 26 },
+              { giftId: "g6", chance: 12 }
+            ]
+          }
+        ],
+        inventory: []
+      };
+    }
+
+    let appState = loadState();
+    let activeCaseId = null;
+    let isSpinning = false;
+    let currentWonInventoryId = null;
+    let activeWithdrawUid = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.gifts) || !Array.isArray(parsed.cases)) {
+          return getDefaultState();
+        }
+        if (!parsed.withdrawConfig) {
+          parsed.withdrawConfig = getDefaultState().withdrawConfig;
+        }
+        return parsed;
+      } catch (e) {
+        console.error("Ошибка чтения localStorage:", e);
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast("⚠️ Ошибка сохранения: возможно, загружено слишком большое изображение");
+      }
+      updateGlobalCounters();
+    }
+
+    function resetDemoData() {
+      if (!confirm("Вы уверены? Все ваши кейсы, подарки, инвентарь и баланс будут сброшены к начальным демо-значениям.")) {
+        return;
+      }
+      appState = getDefaultState();
+      saveState();
+      resetGiftForm();
+      resetCaseForm();
+      renderAll();
+      switchView("cases");
+      showToast("Демо-данные успешно восстановлены");
+    }
+
+    /**
+     * ============================================================================
+     * NAVIGATION & UI UPDATES
+     * ============================================================================
+     */
+    function switchView(viewName) {
+      if (isSpinning) {
+        showToast("Дождитесь окончания прокрутки рулетки!");
+        return;
+      }
+
+      document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".nav-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.view === viewName);
+      });
+
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.add("active");
+
+      if (viewName === "cases") renderCasesGrid();
+      if (viewName === "inventory") renderInventory();
+      if (viewName === "admin") {
+        renderAdminGifts();
+        renderAdminCases();
+        renderCaseLootSelector();
+        loadWithdrawSettingsForm();
+      }
+    }
+
+    function switchAdminTab(tab) {
+      const giftsPanel = document.getElementById("admin-panel-gifts");
+      const casesPanel = document.getElementById("admin-panel-cases");
+      const withdrawPanel = document.getElementById("admin-panel-withdraw");
+
+      const btnGifts = document.getElementById("tab-admin-gifts");
+      const btnCases = document.getElementById("tab-admin-cases");
+      const btnWithdraw = document.getElementById("tab-admin-withdraw");
+
+      giftsPanel.style.display = "none";
+      casesPanel.style.display = "none";
+      withdrawPanel.style.display = "none";
+
+      btnGifts.className = "btn btn-secondary btn-sm";
+      btnCases.className = "btn btn-secondary btn-sm";
+      btnWithdraw.className = "btn btn-secondary btn-sm";
+
+      if (tab === "gifts") {
+        giftsPanel.style.display = "grid";
+        btnGifts.className = "btn btn-primary btn-sm";
+        btnGifts.style.width = "auto";
+      } else if (tab === "cases") {
+        casesPanel.style.display = "grid";
+        btnCases.className = "btn btn-primary btn-sm";
+        btnCases.style.width = "auto";
+        renderCaseLootSelector();
+      } else if (tab === "withdraw") {
+        withdrawPanel.style.display = "block";
+        btnWithdraw.className = "btn btn-primary btn-sm";
+        btnWithdraw.style.width = "auto";
+        loadWithdrawSettingsForm();
+      }
+    }
+
+    function updateGlobalCounters() {
+      document.getElementById("user-balance").textContent = appState.balance.toLocaleString("ru-RU");
+      document.getElementById("inv-count-badge").textContent = `(${appState.inventory.length})`;
+      document.getElementById("stat-cases-count").textContent = appState.cases.length;
+      document.getElementById("stat-gifts-count").textContent = appState.gifts.length;
+      document.getElementById("stat-opened-count").textContent = appState.openedCount;
+    }
+
+    function addDemoStars(amount) {
+      appState.balance += amount;
+      saveState();
+      showToast(`Баланс пополнен на +${amount} Stars`);
+    }
+
+    async function handleTonConnect() {
+      const addr = await AppIntegration.connectTonWallet();
+      const btn = document.getElementById("ton-connect-btn");
+      btn.textContent = addr ? `💎 ${addr}` : "💎 TON Connect";
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      toast.className = "toast";
+      toast.textContent = msg;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(10px)";
+        toast.style.transition = "all 0.25s ease";
+        setTimeout(() => toast.remove(), 250);
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /**
+     * ============================================================================
+     * HOME PAGE: CASES RENDERING
+     * ============================================================================
+     */
+    function renderCasesGrid() {
+      const grid = document.getElementById("cases-grid");
+      if (!appState.cases.length) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">
+          <h3>Кейсов пока нет</h3>
+          <p style="margin:8px 0 16px;">Перейдите в раздел Admin → Конструктор кейсов, чтобы создать первый кейс.</p>
+          <button class="btn btn-primary" style="width:auto;" onclick="switchView('admin')">Перейти в Admin</button>
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = appState.cases.map(c => {
+        const validItemsCount = c.items.filter(it => appState.gifts.some(g => g.id === it.giftId)).length;
+        return `
+          <div class="case-card">
+            <div class="case-cover-wrap">
+              <img src="${escapeHtml(c.cover || DEFAULT_ARTS.caseStarter)}" alt="${escapeHtml(c.name)}" onerror="this.src='${DEFAULT_ARTS.caseStarter}'" />
+            </div>
+            <div class="case-title">${escapeHtml(c.name)}</div>
+            <div class="case-desc">${escapeHtml(c.description || `Предметов внутри: ${validItemsCount}`)}</div>
+            <div class="case-price-tag">★ ${c.price.toLocaleString("ru-RU")}</div>
+            <button class="btn btn-primary" onclick="openCaseArena('${c.id}')">Открыть кейс</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    /**
+     * ============================================================================
+     * ROULETTE ENGINE
+     * ============================================================================
+     */
+    function getResolvedCaseItems(caseObj) {
+      const list = [];
+      for (const entry of caseObj.items) {
+        const gift = appState.gifts.find(g => g.id === entry.giftId);
+        if (gift && Number(entry.chance) > 0) {
+          list.push({
+            gift,
+            chance: Number(entry.chance)
+          });
+        }
+      }
+      return list;
+    }
+
+    function openCaseArena(caseId) {
+      const caseObj = appState.cases.find(c => c.id === caseId);
+      if (!caseObj) return;
+
+      const resolvedItems = getResolvedCaseItems(caseObj);
+      if (!resolvedItems.length) {
+        showToast("В этом кейсе нет настроенных подарков! Добавьте их в Admin.");
+        return;
+      }
+
+      activeCaseId = caseId;
+      document.getElementById("active-case-title").textContent = caseObj.name;
+      document.getElementById("active-case-price").textContent = `★ ${caseObj.price.toLocaleString("ru-RU")}`;
+      
+      const spinBtn = document.getElementById("spin-btn");
+      spinBtn.disabled = false;
+      spinBtn.textContent = `🎰 Открыть за ★ ${caseObj.price.toLocaleString("ru-RU")}`;
+
+      const totalWeight = resolvedItems.reduce((acc, x) => acc + x.chance, 0);
+      const lootContainer = document.getElementById("active-case-loot");
+      lootContainer.innerHTML = resolvedItems
+        .sort((a, b) => a.gift.price - b.gift.price)
+        .map(({ gift, chance }) => {
+          const normalizedPercent = ((chance / totalWeight) * 100).toFixed(1).replace(/\.0$/, "");
+          return `
+            <div class="loot-card rarity-${gift.rarity}">
+              <span class="loot-chance">${normalizedPercent}%</span>
+              <span class="rarity-badge">${RARITY_LABELS[gift.rarity]}</span>
+              <img src="${escapeHtml(gift.image)}" alt="${escapeHtml(gift.name)}" onerror="this.src='${DEFAULT_ARTS.giftStar}'" />
+              <div class="loot-name">${escapeHtml(gift.name)}</div>
+              <div class="loot-price">★ ${gift.price.toLocaleString("ru-RU")}</div>
+            </div>
+          `;
+        }).join("");
+
+      buildIdleRouletteTrack(resolvedItems);
+      switchView("roulette");
+    }
+
+    function pickWeightedRandomGift(resolvedItems) {
+      const totalWeight = resolvedItems.reduce((sum, item) => sum + item.chance, 0);
+      const randomBuffer = new Uint32Array(1);
+      window.crypto.getRandomValues(randomBuffer);
+      const randomFloat = randomBuffer[0] / (0xFFFFFFFF + 1);
+      let threshold = randomFloat * totalWeight;
+
+      for (const item of resolvedItems) {
+        threshold -= item.chance;
+        if (threshold <= 0) {
+          return item.gift;
+        }
+      }
+      return resolvedItems[resolvedItems.length - 1].gift;
+    }
+
+    function buildRouletteCardHTML(gift, index) {
+      return `
+        <div class="roulette-item rarity-${gift.rarity}" data-idx="${index}">
+          <span class="rarity-badge" style="position:absolute; top:8px; left:8px; font-size:0.6rem;">${RARITY_LABELS[gift.rarity]}</span>
+          <img src="${escapeHtml(gift.image)}" alt="${escapeHtml(gift.name)}" onerror="this.src='${DEFAULT_ARTS.giftStar}'" />
+          <div class="roulette-item-name">${escapeHtml(gift.name)}</div>
+          <div class="roulette-item-price">★ ${gift.price.toLocaleString("ru-RU")}</div>
+        </div>
+      `;
+    }
+
+    function buildIdleRouletteTrack(resolvedItems) {
+      const track = document.getElementById("roulette-track");
+      track.style.transition = "none";
+      track.style.transform = "translate3d(0px, 0, 0)";
+
+      const cards = [];
+      for (let i = 0; i < 20; i++) {
+        const randomGift = pickWeightedRandomGift(resolvedItems);
+        cards.push(buildRouletteCardHTML(randomGift, i));
+      }
+      track.innerHTML = cards.join("");
+    }
+
+    async function startSpin() {
+      if (isSpinning) return;
+      const caseObj = appState.cases.find(c => c.id === activeCaseId);
+      if (!caseObj) return;
+
+      const resolvedItems = getResolvedCaseItems(caseObj);
+      if (!resolvedItems.length) {
+        showToast("Кейс пуст!");
+        return;
+      }
+
+      if (appState.balance < caseObj.price) {
+        showToast("Недостаточно Stars! Нажмите «+» возле баланса для пополнения.");
+        return;
+      }
+
+      appState.balance -= caseObj.price;
+      appState.openedCount += 1;
+      saveState();
+
+      isSpinning = true;
+      const spinBtn = document.getElementById("spin-btn");
+      spinBtn.disabled = true;
+      spinBtn.textContent = "Прокрутка...";
+
+      const winningGift = await AppIntegration.requestServerSpin(caseObj.id, () => {
+        return pickWeightedRandomGift(resolvedItems);
+      });
+
+      const TOTAL_CARDS = 65;
+      const WIN_INDEX = 54;
+      const cardsHTML = [];
+
+      for (let i = 0; i < TOTAL_CARDS; i++) {
+        const giftForSlot = (i === WIN_INDEX) ? winningGift : pickWeightedRandomGift(resolvedItems);
+        cardsHTML.push(buildRouletteCardHTML(giftForSlot, i));
+      }
+
+      const track = document.getElementById("roulette-track");
+      const viewport = document.getElementById("roulette-viewport");
+
+      track.style.transition = "none";
+      track.style.transform = "translate3d(0px, 0, 0)";
+      track.innerHTML = cardsHTML.join("");
+
+      void track.offsetWidth;
+
+      const cardEl = track.querySelector(`.roulette-item[data-idx="${WIN_INDEX}"]`);
+      const viewportWidth = viewport.clientWidth;
+      const cardOffsetLeft = cardEl.offsetLeft;
+      const cardWidth = cardEl.offsetWidth;
+
+      const jitter = (Math.random() - 0.5) * (cardWidth * 0.52);
+      const targetTranslateX = -(cardOffsetLeft + cardWidth / 2 - viewportWidth / 2 + jitter);
+
+      const spinDurationMs = 5200;
+      track.style.transition = `transform ${spinDurationMs}ms cubic-bezier(0.08, 0.85, 0.14, 1)`;
+      track.style.transform = `translate3d(${targetTranslateX}px, 0, 0)`;
+
+      setTimeout(() => {
+        cardEl.classList.add("winner-glow");
+
+        const newInvItem = {
+          uid: "inv_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+          giftId: winningGift.id,
+          name: winningGift.name,
+          price: winningGift.price,
+          rarity: winningGift.rarity,
+          image: winningGift.image,
+          caseName: caseObj.name,
+          status: "available", // available | withdrawing
+          wonAt: new Date().toLocaleString("ru-RU", {
+            day: "2-digit", month: "2-digit", year: "numeric",
+            hour: "2-digit", minute: "2-digit"
+          })
+        };
+
+        appState.inventory.unshift(newInvItem);
+        currentWonInventoryId = newInvItem.uid;
+        saveState();
+
+        isSpinning = false;
+        spinBtn.disabled = false;
+        spinBtn.textContent = `🎰 Открыть ещё раз (★ ${caseObj.price.toLocaleString("ru-RU")})`;
+
+        openWinModal(winningGift);
+      }, spinDurationMs + 150);
+    }
+
+    function openWinModal(gift) {
+      const modal = document.getElementById("win-modal");
+      const card = document.getElementById("win-modal-card");
+      card.className = `modal-card rarity-${gift.rarity}`;
+
+      const badge = document.getElementById("win-rarity-badge");
+      badge.className = `rarity-badge rarity-${gift.rarity}`;
+      badge.textContent = RARITY_LABELS[gift.rarity];
+
+      document.getElementById("win-gift-img").src = gift.image;
+      document.getElementById("win-gift-name").textContent = gift.name;
+      document.getElementById("win-gift-price").textContent = `★ ${gift.price.toLocaleString("ru-RU")}`;
+      document.getElementById("win-sell-btn").textContent = `Продать (+★ ${gift.price})`;
+
+      modal.classList.add("open");
+    }
+
+    function closeWinModal() {
+      document.getElementById("win-modal").classList.remove("open");
+      currentWonInventoryId = null;
+    }
+
+    function sellCurrentWonItem() {
+      if (!currentWonInventoryId) return;
+      sellInventoryItem(currentWonInventoryId);
+      closeWinModal();
+    }
+
+    function withdrawCurrentWonItem() {
+      const uid = currentWonInventoryId;
+      closeWinModal();
+      if (uid) {
+        openWithdrawModal(uid);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * WITHDRAWAL SYSTEM (0.25 GRAMM NETWORK FEE + WALLET DEEP-LINK REDIRECT)
+     * ============================================================================
+     */
+    function buildWalletTransferUrl(memoCode) {
+      const cfg = appState.withdrawConfig;
+      const fee = Number(cfg.feeGramm) || 0.25;
+      // Перевод в наноединицы (0.25 -> 250000000) для стандартных кошельков TON / Gramm
+      const nanoAmount = Math.round(fee * 1e9);
+      const address = encodeURIComponent(cfg.walletAddress.trim());
+      const memo = encodeURIComponent(memoCode);
+
+      return cfg.deepLinkTemplate
+        .replace("{address}", address)
+        .replace("{nanoAmount}", String(nanoAmount))
+        .replace("{amount}", String(fee))
+        .replace("{memo}", memo);
+    }
+
+    function openWithdrawModal(uid) {
+      const item = appState.inventory.find(i => i.uid === uid);
+      if (!item) return;
+
+      if (item.status === "withdrawing") {
+        showToast("Заявка на вывод этого подарка уже отправлена");
+        return;
+      }
+
+      activeWithdrawUid = uid;
+      const fee = Number(appState.withdrawConfig.feeGramm) || 0.25;
+      const shortCode = "WD-" + uid.slice(-5).toUpperCase();
+      const walletUrl = buildWalletTransferUrl(shortCode);
+
+      document.getElementById("wd-gift-img").src = item.image;
+      document.getElementById("wd-gift-name").textContent = item.name;
+      document.getElementById("wd-gift-price").textContent = `★ ${Number(item.price).toLocaleString("ru-RU")}`;
+      document.getElementById("wd-fee-text").textContent = `${fee} Gramm`;
+      document.getElementById("wd-fee-amount").textContent = `${fee} Gramm`;
+      document.getElementById("wd-memo-text").textContent = shortCode;
+      document.getElementById("wd-wallet-address").textContent = appState.withdrawConfig.walletAddress;
+
+      const linkBtn = document.getElementById("wd-wallet-link");
+      linkBtn.href = walletUrl;
+      linkBtn.textContent = `💎 Перейти в кошелёк (${fee} Gramm)`;
+
+      document.getElementById("wd-confirm-btn").textContent = `✅ Я оплатил ${fee} Gramm — отправить заявку`;
+      document.getElementById("withdraw-modal").classList.add("open");
+    }
+
+    function closeWithdrawModal() {
+      document.getElementById("withdraw-modal").classList.remove("open");
+      activeWithdrawUid = null;
+    }
+
+    function copyWithdrawAddress() {
+      const addr = appState.withdrawConfig.walletAddress;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(addr).then(() => {
+          showToast("Адрес кошелька скопирован");
+        });
+      } else {
+        showToast("Адрес: " + addr);
+      }
+    }
+
+    function handleRedirectToWallet(event) {
+      event.preventDefault();
+      if (!activeWithdrawUid) return;
+      const shortCode = "WD-" + activeWithdrawUid.slice(-5).toUpperCase();
+      const walletUrl = buildWalletTransferUrl(shortCode);
+
+      showToast("Открываем кошелёк с суммой 0.25 Gramm...");
+      AppIntegration.openWalletWithPresetAmount(walletUrl);
+    }
+
+    function confirmWithdrawPaid() {
+      if (!activeWithdrawUid) return;
+      const item = appState.inventory.find(i => i.uid === activeWithdrawUid);
+      if (!item) return;
+
+      item.status = "withdrawing";
+      item.withdrawRequestedAt = new Date().toLocaleString("ru-RU", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit"
+      });
+
+      saveState();
+      renderInventory();
+      closeWithdrawModal();
+      showToast(`Заявка на вывод «${item.name}» принята!`);
+    }
+
+    /**
+     * ============================================================================
+     * INVENTORY MANAGEMENT
+     * ============================================================================
+     */
+    function renderInventory() {
+      const grid = document.getElementById("inventory-grid");
+      const totalValEl = document.getElementById("inv-total-value");
+
+      const totalValue = appState.inventory.reduce((sum, item) => sum + Number(item.price || 0), 0);
+      totalValEl.textContent = totalValue.toLocaleString("ru-RU");
+
+      if (!appState.inventory.length) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">
+          <h3>Инвентарь пуст</h3>
+          <p style="margin:8px 0 16px;">Откройте любой кейс, чтобы пополнить свою коллекцию подарков.</p>
+          <button class="btn btn-primary" style="width:auto;" onclick="switchView('cases')">Перейти к кейсам</button>
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = appState.inventory.map(item => {
+        const isPending = item.status === "withdrawing";
+        return `
+          <div class="inv-card rarity-${item.rarity}">
+            <span class="rarity-badge">${RARITY_LABELS[item.rarity] || "Обычный"}</span>
+            <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" onerror="this.src='${DEFAULT_ARTS.giftStar}'" />
+            <div style="font-weight:700; font-size:0.95rem;">${escapeHtml(item.name)}</div>
+            <div style="color:var(--accent-star); font-weight:800; margin:4px 0;">★ ${Number(item.price).toLocaleString("ru-RU")}</div>
+            <div class="inv-date">Кейс: ${escapeHtml(item.caseName || "—")}</div>
+            <div class="inv-date">${escapeHtml(item.wonAt)}</div>
+
+            ${isPending ? `<div class="status-pill-pending">⏳ На выводе (0.25 Gramm)</div>` : ""}
+
+            <div class="inv-actions">
+              ${isPending
+                ? `<button class="btn btn-withdraw btn-sm" disabled>Заявка на вывод оформлена</button>`
+                : `
+                  <button class="btn btn-withdraw btn-sm" onclick="openWithdrawModal('${item.uid}')">📤 Вывести</button>
+                  <button class="btn btn-secondary btn-sm" style="width:100%;" onclick="sellInventoryItem('${item.uid}')">
+                    Продать за ★ ${Number(item.price).toLocaleString("ru-RU")}
+                  </button>
+                `
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function sellInventoryItem(uid) {
+      const idx = appState.inventory.findIndex(i => i.uid === uid);
+      if (idx === -1) return;
+      const item = appState.inventory[idx];
+      if (item.status === "withdrawing") {
+        showToast("Нельзя продать подарок, который уже находится на выводе");
+        return;
+      }
+      appState.inventory.splice(idx, 1);
+      appState.balance += Number(item.price || 0);
+      saveState();
+      renderInventory();
+      showToast(`Продано: ${item.name} (+★ ${item.price})`);
+    }
+
+    function sellAllInventory() {
+      const sellable = appState.inventory.filter(i => i.status !== "withdrawing");
+      if (!sellable.length) {
+        showToast("Нет доступных для продажи предметов");
+        return;
+      }
+      const total = sellable.reduce((sum, i) => sum + Number(i.price || 0), 0);
+      if (!confirm(`Продать доступные предметы (${sellable.length} шт.) за ★ ${total}?`)) return;
+      appState.inventory = appState.inventory.filter(i => i.status === "withdrawing");
+      appState.balance += total;
+      saveState();
+      renderInventory();
+      showToast(`Предметы проданы (+★ ${total})`);
+    }
+
+    /**
+     * ============================================================================
+     * ADMIN PANEL: WITHDRAW SETTINGS
+     * ============================================================================
+     */
+    function loadWithdrawSettingsForm() {
+      const cfg = appState.withdrawConfig;
+      document.getElementById("cfg-withdraw-fee").value = cfg.feeGramm;
+      document.getElementById("cfg-withdraw-wallet").value = cfg.walletAddress;
+      document.getElementById("cfg-withdraw-deeplink").value = cfg.deepLinkTemplate;
+    }
+
+    function saveWithdrawSettings(event) {
+      event.preventDefault();
+      const feeGramm = parseFloat(document.getElementById("cfg-withdraw-fee").value) || 0.25;
+      const walletAddress = document.getElementById("cfg-withdraw-wallet").value.trim();
+      const deepLinkTemplate = document.getElementById("cfg-withdraw-deeplink").value.trim();
+
+      appState.withdrawConfig = {
+        feeGramm,
+        walletAddress,
+        deepLinkTemplate
+      };
+      saveState();
+      showToast("Настройки вывода сохранены");
+    }
+
+    /**
+     * ============================================================================
+     * ADMIN PANEL: GIFTS CRUD + FILEREADER IMAGE UPLOAD
+     * ============================================================================
+     */
+    function handleFileUpload(event, targetType) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const dataUrl = e.target.result;
+        if (targetType === "gift") {
+          document.getElementById("gift-url").value = dataUrl;
+          previewGiftImageFromUrl(dataUrl);
+        } else if (targetType === "case") {
+          document.getElementById("case-url").value = dataUrl;
+          previewCaseImageFromUrl(dataUrl);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function previewGiftImageFromUrl(url) {
+      const img = document.getElementById("gift-img-preview");
+      const ph = document.getElementById("gift-img-placeholder");
+      if (url && url.trim()) {
+        img.src = url.trim();
+        img.style.display = "block";
+        ph.style.display = "none";
+      } else {
+        img.style.display = "none";
+        ph.style.display = "block";
+      }
+    }
+
+    function previewCaseImageFromUrl(url) {
+      const img = document.getElementById("case-img-preview");
+      const ph = document.getElementById("case-img-placeholder");
+      if (url && url.trim()) {
+        img.src = url.trim();
+        img.style.display = "block";
+        ph.style.display = "none";
+      } else {
+        img.style.display = "none";
+        ph.style.display = "block";
+      }
+    }
+
+    function saveGift(event) {
+      event.preventDefault();
+      const editId = document.getElementById("gift-edit-id").value;
+      const name = document.getElementById("gift-name").value.trim();
+      const price = Math.max(1, parseInt(document.getElementById("gift-price").value, 10) || 10);
+      const rarity = document.getElementById("gift-rarity").value;
+      let image = document.getElementById("gift-url").value.trim();
+
+      if (!image) {
+        image = DEFAULT_ARTS.giftStar;
+      }
+
+      if (editId) {
+        const idx = appState.gifts.findIndex(g => g.id === editId);
+        if (idx !== -1) {
+          appState.gifts[idx] = { ...appState.gifts[idx], name, price, rarity, image };
+          showToast("Подарок обновлён");
+        }
+      } else {
+        appState.gifts.push({
+          id: "g_" + Date.now(),
+          name,
+          price,
+          rarity,
+          image
+        });
+        showToast("Новый подарок добавлен");
+      }
+
+      saveState();
+      resetGiftForm();
+      renderAdminGifts();
+      renderCaseLootSelector();
+    }
+
+    function editGift(giftId) {
+      const gift = appState.gifts.find(g => g.id === giftId);
+      if (!gift) return;
+
+      document.getElementById("gift-edit-id").value = gift.id;
+      document.getElementById("gift-name").value = gift.name;
+      document.getElementById("gift-price").value = gift.price;
+      document.getElementById("gift-rarity").value = gift.rarity;
+      document.getElementById("gift-url").value = gift.image;
+      previewGiftImageFromUrl(gift.image);
+
+      document.getElementById("gift-form-heading").textContent = "✏️ Редактировать подарок";
+      document.getElementById("gift-submit-btn").textContent = "Обновить";
+      document.getElementById("gift-cancel-btn").style.display = "inline-flex";
+    }
+
+    function resetGiftForm() {
+      document.getElementById("gift-form").reset();
+      document.getElementById("gift-edit-id").value = "";
+      previewGiftImageFromUrl("");
+      document.getElementById("gift-form-heading").textContent = "➕ Добавить подарок";
+      document.getElementById("gift-submit-btn").textContent = "Сохранить подарок";
+      document.getElementById("gift-cancel-btn").style.display = "none";
+    }
+
+    function deleteGift(giftId) {
+      if (!confirm("Удалить этот подарок? Он также исчезнет из состава кейсов.")) return;
+      appState.gifts = appState.gifts.filter(g => g.id !== giftId);
+      appState.cases.forEach(c => {
+        c.items = c.items.filter(it => it.giftId !== giftId);
+      });
+      saveState();
+      renderAdminGifts();
+      renderAdminCases();
+      renderCaseLootSelector();
+      showToast("Подарок удалён");
+    }
+
+    function renderAdminGifts() {
+      const list = document.getElementById("admin-gifts-list");
+      document.getElementById("admin-gifts-count").textContent = appState.gifts.length;
+
+      if (!appState.gifts.length) {
+        list.innerHTML = `<div class="empty-state">Список подарков пуст. Создайте первый подарок слева.</div>`;
+        return;
+      }
+
+      list.innerHTML = appState.gifts.map(g => `
+        <div class="admin-row">
+          <div class="admin-row-info">
+            <img src="${escapeHtml(g.image)}" alt="${escapeHtml(g.name)}" onerror="this.src='${DEFAULT_ARTS.giftStar}'" />
+            <div>
+              <div style="font-weight:700;">${escapeHtml(g.name)}</div>
+              <div style="display:flex; align-items:center; gap:8px; margin-top:3px;">
+                <span class="rarity-badge rarity-${g.rarity}">${RARITY_LABELS[g.rarity]}</span>
+                <span style="color:var(--accent-star); font-size:0.82rem; font-weight:700;">★ ${g.price}</span>
+              </div>
+            </div>
+          </div>
+          <div class="admin-row-actions">
+            <button class="btn btn-secondary btn-sm" onclick="editGift('${g.id}')">Изменить</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteGift('${g.id}')">Удалить</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    /**
+     * ============================================================================
+     * ADMIN PANEL: CASE BUILDER
+     * ============================================================================
+     */
+    function renderCaseLootSelector(preselectedItems = null) {
+      const container = document.getElementById("case-loot-selector");
+      if (!appState.gifts.length) {
+        container.innerHTML = `<div style="padding:12px; font-size:0.85rem; color:var(--text-muted);">Сначала добавьте подарки во вкладке «Управление подарками».</div>`;
+        updateTotalProbDisplay();
+        return;
+      }
+
+      const currentMap = new Map();
+      if (preselectedItems) {
+        preselectedItems.forEach(it => currentMap.set(it.giftId, it.chance));
+      } else {
+        container.querySelectorAll(".loot-selector-item").forEach(row => {
+          const gid = row.dataset.giftId;
+          const cb = row.querySelector("input[type='checkbox']");
+          const val = parseFloat(row.querySelector("input[type='number']").value) || 0;
+          if (cb && cb.checked) currentMap.set(gid, val);
+        });
+      }
+
+      container.innerHTML = appState.gifts.map(g => {
+        const isChecked = currentMap.has(g.id);
+        const chanceVal = isChecked ? currentMap.get(g.id) : 10;
+        return `
+          <div class="loot-selector-item ${isChecked ? "selected" : ""}" data-gift-id="${g.id}">
+            <label class="loot-selector-left" style="cursor:pointer; margin:0;">
+              <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleLootRow(this)" />
+              <img src="${escapeHtml(g.image)}" alt="${escapeHtml(g.name)}" onerror="this.src='${DEFAULT_ARTS.giftStar}'" />
+              <div style="overflow:hidden;">
+                <div style="font-size:0.84rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(g.name)}</div>
+                <div style="font-size:0.74rem; color:var(--accent-star);">★ ${g.price} • ${RARITY_LABELS[g.rarity]}</div>
+              </div>
+            </label>
+            <div style="display:flex; align-items:center; gap:4px;">
+              <input type="number" class="form-control chance-input" min="0.1" max="100" step="0.1" value="${chanceVal}" oninput="updateTotalProbDisplay()" />
+              <span style="font-size:0.8rem; color:var(--text-muted);">%</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      updateTotalProbDisplay();
+    }
+
+    function toggleLootRow(checkbox) {
+      const row = checkbox.closest(".loot-selector-item");
+      row.classList.toggle("selected", checkbox.checked);
+      updateTotalProbDisplay();
+    }
+
+    function updateTotalProbDisplay() {
+      const rows = document.querySelectorAll("#case-loot-selector .loot-selector-item");
+      let sum = 0;
+      rows.forEach(row => {
+        const cb = row.querySelector("input[type='checkbox']");
+        if (cb && cb.checked) {
+          sum += parseFloat(row.querySelector("input[type='number']").value) || 0;
+        }
+      });
+
+      const el = document.getElementById("total-prob-display");
+      const rounded = Math.round(sum * 100) / 100;
+      el.textContent = `${rounded}%`;
+      el.className = Math.abs(rounded - 100) < 0.01 ? "prob-ok" : "prob-warn";
+    }
+
+    function saveCase(event) {
+      event.preventDefault();
+      const editId = document.getElementById("case-edit-id").value;
+      const name = document.getElementById("case-name").value.trim();
+      const price = Math.max(1, parseInt(document.getElementById("case-price").value, 10) || 100);
+      const description = document.getElementById("case-desc").value.trim();
+      let cover = document.getElementById("case-url").value.trim();
+
+      if (!cover) {
+        cover = DEFAULT_ARTS.caseCyber;
+      }
+
+      const selectedItems = [];
+      document.querySelectorAll("#case-loot-selector .loot-selector-item").forEach(row => {
+        const cb = row.querySelector("input[type='checkbox']");
+        if (cb && cb.checked) {
+          const chance = parseFloat(row.querySelector("input[type='number']").value) || 0;
+          if (chance > 0) {
+            selectedItems.push({
+              giftId: row.dataset.giftId,
+              chance
+            });
+          }
+        }
+      });
+
+      if (!selectedItems.length) {
+        showToast("Выберите хотя бы один подарок для кейса!");
+        return;
+      }
+
+      if (editId) {
+        const idx = appState.cases.findIndex(c => c.id === editId);
+        if (idx !== -1) {
+          appState.cases[idx] = { ...appState.cases[idx], name, price, description, cover, items: selectedItems };
+          showToast("Кейс обновлён");
+        }
+      } else {
+        appState.cases.push({
+          id: "c_" + Date.now(),
+          name,
+          price,
+          description,
+          cover,
+          items: selectedItems
+        });
+        showToast("Новый кейс создан");
+      }
+
+      saveState();
+      resetCaseForm();
+      renderAdminCases();
+      renderCasesGrid();
+    }
+
+    function editCase(caseId) {
+      const c = appState.cases.find(x => x.id === caseId);
+      if (!c) return;
+
+      document.getElementById("case-edit-id").value = c.id;
+      document.getElementById("case-name").value = c.name;
+      document.getElementById("case-price").value = c.price;
+      document.getElementById("case-desc").value = c.description || "";
+      document.getElementById("case-url").value = c.cover;
+      previewCaseImageFromUrl(c.cover);
+
+      renderCaseLootSelector(c.items);
+
+      document.getElementById("case-form-heading").textContent = "✏️ Редактировать кейс";
+      document.getElementById("case-submit-btn").textContent = "Обновить кейс";
+      document.getElementById("case-cancel-btn").style.display = "inline-flex";
+    }
+
+    function resetCaseForm() {
+      document.getElementById("case-form").reset();
+      document.getElementById("case-edit-id").value = "";
+      previewCaseImageFromUrl("");
+      renderCaseLootSelector([]);
+      document.getElementById("case-form-heading").textContent = "📦 Создать кейс";
+      document.getElementById("case-submit-btn").textContent = "Сохранить кейс";
+      document.getElementById("case-cancel-btn").style.display = "none";
+    }
+
+    function deleteCase(caseId) {
+      if (!confirm("Удалить этот кейс?")) return;
+      appState.cases = appState.cases.filter(c => c.id !== caseId);
+      saveState();
+      renderAdminCases();
+      renderCasesGrid();
+      showToast("Кейс удалён");
+    }
+
+    function renderAdminCases() {
+      const list = document.getElementById("admin-cases-list");
+      document.getElementById("admin-cases-count").textContent = appState.cases.length;
+
+      if (!appState.cases.length) {
+        list.innerHTML = `<div class="empty-state">Нет созданных кейсов.</div>`;
+        return;
+      }
+
+      list.innerHTML = appState.cases.map(c => {
+        const lootSummary = c.items.map(it => {
+          const g = appState.gifts.find(x => x.id === it.giftId);
+          return g ? `${g.name} (${it.chance}%)` : null;
+        }).filter(Boolean).join(", ");
+
+        return `
+          <div class="admin-row">
+            <div class="admin-row-info" style="flex:1; min-width:220px;">
+              <img src="${escapeHtml(c.cover)}" alt="${escapeHtml(c.name)}" onerror="this.src='${DEFAULT_ARTS.caseStarter}'" />
+              <div>
+                <div style="font-weight:700;">${escapeHtml(c.name)} <span style="color:var(--accent-star); font-size:0.85rem;">• ★ ${c.price}</span></div>
+                <div style="font-size:0.78rem; color:var(--text-muted); margin-top:3px;">
+                  Состав: ${escapeHtml(lootSummary || "Пусто")}
+                </div>
+              </div>
+            </div>
+            <div class="admin-row-actions">
+              <button class="btn btn-secondary btn-sm" onclick="editCase('${c.id}')">Изменить</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteCase('${c.id}')">Удалить</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    /**
+     * ============================================================================
+     * INITIALIZATION
+     * ============================================================================
+     */
+    function renderAll() {
+      updateGlobalCounters();
+      renderCasesGrid();
+      renderInventory();
+      renderAdminGifts();
+      renderAdminCases();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      AppIntegration.init();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
